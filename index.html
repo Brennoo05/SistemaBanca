@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDV — Banca de Revistas</title>
+    <meta name="description" content="Sistema de Ponto de Venda para Banca de Revistas com painel administrativo.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* ─── Reset & Tokens ─────────────────────────────────────── */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --primary:       #4f46e5;
+            --primary-hover: #4338ca;
+            --primary-light: #eef2ff;
+            --success:       #16a34a;
+            --success-light: #f0fdf4;
+            --danger:        #dc2626;
+            --danger-light:  #fef2f2;
+            --warning:       #d97706;
+            --purple:        #7c3aed;
+            --purple-light:  #f5f3ff;
+            --bg:            #f1f5f9;
+            --surface:       #ffffff;
+            --surface2:      #f8fafc;
+            --border:        #e2e8f0;
+            --text:          #0f172a;
+            --text-muted:    #64748b;
+            --radius:        12px;
+            --shadow-sm:     0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+            --shadow:        0 4px 16px rgba(0,0,0,.1);
+            --shadow-lg:     0 20px 60px rgba(0,0,0,.18);
+            --transition:    .2s ease;
+        }
+        body {
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+        /* ─── Login Screen ───────────────────────────────────────── */
+        #loginScreen {
+            position: fixed; inset: 0; z-index: 1000;
+            display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(135deg, #1e1b4b 0%, #312e81 40%, #4f46e5 100%);
+            overflow: hidden;
+        }
+        #loginScreen::before {
+            content: '';
+            position: absolute; inset: 0;
+            background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+        .login-card {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 24px;
+            padding: 48px 40px;
+            width: 100%;
+            max-width: 420px;
+            box-shadow: var(--shadow-lg);
+            position: relative;
+            animation: slideUp .5s ease;
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .login-logo {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+        .login-logo .emoji { font-size: 56px; display: block; margin-bottom: 8px; animation: float 3s ease-in-out infinite; }
+        @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+        .login-logo h1 { font-size: 26px; font-weight: 800; color: #fff; }
+        .login-logo p  { font-size: 14px; color: rgba(255,255,255,0.7); margin-top: 4px; }
+        .login-field { margin-bottom: 18px; }
+        .login-field label { display: block; font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.8); margin-bottom: 6px; }
+        .login-field input {
+            width: 100%;
+            padding: 12px 16px;
+            background: rgba(255,255,255,0.12);
+            border: 1px solid rgba(255,255,255,0.25);
+            border-radius: 10px;
+            font-size: 15px;
+            color: #fff;
+            outline: none;
+            transition: border var(--transition), background var(--transition);
+            font-family: inherit;
+        }
+        .login-field input::placeholder { color: rgba(255,255,255,0.4); }
+        .login-field input:focus { border-color: rgba(255,255,255,0.6); background: rgba(255,255,255,0.18); }
+        #loginError {
+            display: none;
+            background: rgba(220,38,38,0.3);
+            border: 1px solid rgba(220,38,38,0.5);
+            color: #fca5a5;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+        .btn-login {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            letter-spacing: .5px;
+            transition: transform var(--transition), box-shadow var(--transition);
+            font-family: inherit;
+            box-shadow: 0 4px 20px rgba(79,70,229,.5);
+        }
+        .btn-login:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(79,70,229,.6); }
+        .btn-login:active { transform: translateY(0); }
+        .login-footer { text-align: center; margin-top: 24px; color: rgba(255,255,255,0.5); font-size: 12px; }
+        /* ─── App Layout ─────────────────────────────────────────── */
+        #app { display: none; padding: 20px; }
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 20px;
+        }
+        .container.full-width { grid-template-columns: 1fr; }
+        @media (max-width: 900px) {
+            .container, .container.full-width { grid-template-columns: 1fr; }
+        }
+        /* ─── Header ─────────────────────────────────────────────── */
+        header {
+            grid-column: 1 / -1;
+            background: var(--surface);
+            padding: 16px 24px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .header-brand { display: flex; align-items: center; gap: 10px; }
+        .header-brand .logo { font-size: 28px; }
+        .header-brand h2 { font-size: 18px; font-weight: 800; color: var(--text); }
+        .header-brand small { display: block; font-size: 12px; color: var(--text-muted); font-weight: 500; }
+        .header-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .caixa-inicial-wrapper { display: flex; align-items: center; gap: 8px; }
+        .caixa-inicial-wrapper label { font-size: 13px; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+        /* ─── Buttons ────────────────────────────────────────────── */
+        button, select, input {
+            font-family: inherit;
+        }
+        .btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 9px 16px;
+            border: none; border-radius: 8px;
+            font-size: 14px; font-weight: 600;
+            cursor: pointer;
+            transition: background var(--transition), transform var(--transition), box-shadow var(--transition);
+            white-space: nowrap;
+        }
+        .btn:active { transform: scale(.97); }
+        .btn-primary   { background: var(--primary); color: #fff; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-success   { background: var(--success); color: #fff; }
+        .btn-success:hover { background: #15803d; }
+        .btn-danger    { background: var(--danger); color: #fff; }
+        .btn-danger:hover  { background: #b91c1c; }
+        .btn-ghost     { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+        .btn-ghost:hover { background: var(--border); }
+        .btn-sm { padding: 5px 10px; font-size: 12px; }
+        .btn-icon { padding: 8px; }
+        input[type="text"], input[type="password"], input[type="number"], input[type="date"], select {
+            padding: 9px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+            color: var(--text);
+            background: var(--surface);
+            outline: none;
+            transition: border var(--transition), box-shadow var(--transition);
+        }
+        input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,.12); }
+        /* ─── Tabs ───────────────────────────────────────────────── */
+        .nav-tabs {
+            grid-column: 1 / -1;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            background: var(--surface);
+            padding: 8px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+        }
+        .tab-btn {
+            background: transparent;
+            color: var(--text-muted);
+            border: none;
+            padding: 9px 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all var(--transition);
+        }
+        .tab-btn:hover { background: var(--primary-light); color: var(--primary); }
+        .tab-btn.active { background: var(--primary); color: #fff; }
+        .tab-badge {
+            display: inline-flex; align-items: center; justify-content: center;
+            background: rgba(255,255,255,0.3); color: inherit;
+            width: 20px; height: 20px; border-radius: 50%;
+            font-size: 11px; font-weight: 700; margin-left: 4px;
+        }
+        .tab-btn.active .tab-badge { background: rgba(255,255,255,0.3); }
+        .tab-btn:not(.active) .tab-badge { background: var(--primary); color: #fff; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        /* ─── Product Grid ───────────────────────────────────────── */
+        .vendas-panel {
+            background: var(--surface);
+            padding: 20px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+        }
+        .vendas-toolbar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+            align-items: center;
+        }
+        .search-input-wrapper {
+            position: relative; flex: 1; min-width: 180px;
+        }
+        .search-input-wrapper input {
+            width: 100%;
+            padding-left: 36px;
+        }
+        .search-icon {
+            position: absolute;
+            left: 11px; top: 50%; transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 15px;
+            pointer-events: none;
+        }
+        .category-pills {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .pill {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 13px; font-weight: 600;
+            border: 1px solid var(--border);
+            background: var(--surface2);
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all var(--transition);
+        }
+        .pill:hover { border-color: var(--primary); color: var(--primary); }
+        .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .produtos-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 12px;
+        }
+        .produto-card {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: all var(--transition);
+            display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+        .produto-card:hover { border-color: var(--primary); box-shadow: 0 4px 16px rgba(79,70,229,.15); transform: translateY(-2px); }
+        .produto-card:active { transform: scale(.97); }
+        .produto-categoria-tag {
+            font-size: 10px; font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: .5px;
+        }
+        .produto-nome { font-size: 14px; font-weight: 600; line-height: 1.3; }
+        .produto-preco { font-size: 20px; font-weight: 800; color: var(--primary); }
+        .produto-card .add-btn {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            padding: 6px;
+            font-size: 18px;
+            line-height: 1;
+            cursor: pointer;
+            transition: background var(--transition);
+            font-family: inherit;
+        }
+        .produto-card .add-btn:hover { background: var(--primary-hover); }
+        .produto-card.added-anim {
+            animation: addFlash .35s ease;
+        }
+        @keyframes addFlash {
+            0%   { background: var(--primary-light); }
+            100% { background: var(--surface2); }
+        }
+        /* ─── Carrinho ───────────────────────────────────────────── */
+        .carrinho-sidebar {
+            background: var(--surface);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            height: fit-content;
+            position: sticky;
+            top: 20px;
+        }
+
+        .carrinho-sidebar.hidden {
+    display: none;
+}
+
+        .carrinho-header {
+            padding: 16px 20px 0;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .carrinho-header h3 { font-size: 16px; font-weight: 700; }
+        .lista-carrinho {
+            list-style: none;
+            max-height: 280px;
+            overflow-y: auto;
+            padding: 0 20px;
+            margin: 12px 0;
+        }
+        .lista-carrinho::-webkit-scrollbar { width: 4px; }
+        .lista-carrinho::-webkit-scrollbar-track { background: transparent; }
+        .lista-carrinho::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+        .item-carrinho {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 9px 0;
+            border-bottom: 1px solid var(--border);
+            gap: 8px;
+            font-size: 13px;
+        }
+        .item-carrinho:last-child { border-bottom: none; }
+        .item-nome { flex: 1; font-weight: 500; }
+        .item-controles {
+            display: flex; align-items: center; gap: 4px;
+        }
+        .qty-btn {
+            width: 24px; height: 24px;
+            border: 1px solid var(--border); border-radius: 6px;
+            background: var(--surface2);
+            cursor: pointer;
+            font-size: 14px; font-weight: 700;
+            display: flex; align-items: center; justify-content: center;
+            transition: all var(--transition);
+            font-family: inherit;
+        }
+        .qty-btn:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .qty-label { font-size: 13px; font-weight: 700; min-width: 20px; text-align: center; }
+        .item-preco { font-weight: 700; color: var(--primary); white-space: nowrap; }
+        .carrinho-body { padding: 0 20px 20px; }
+        .total-container {
+            display: flex; justify-content: space-between; align-items: center;
+            background: var(--primary-light);
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-bottom: 14px;
+            font-size: 18px; font-weight: 800;
+            color: var(--primary);
+        }
+        .metodo-pagamento { margin-bottom: 14px; }
+        .metodo-pagamento label { font-size: 13px; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 6px; }
+        .metodo-pagamento select { width: 100%; }
+        .btn-finalizar {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, var(--success), #15803d);
+            color: #fff; border: none; border-radius: 10px;
+            font-size: 16px; font-weight: 700;
+            cursor: pointer;
+            transition: transform var(--transition), box-shadow var(--transition);
+            font-family: inherit;
+            box-shadow: 0 4px 20px rgba(22,163,74,.3);
+            letter-spacing: .3px;
+        }
+        .btn-finalizar:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(22,163,74,.4); }
+        .btn-finalizar:active { transform: scale(.98); }
+        .carrinho-vazio {
+            text-align: center; padding: 30px 20px;
+            color: var(--text-muted);
+        }
+        .carrinho-vazio .icon { font-size: 40px; display: block; margin-bottom: 8px; }
+        /* ─── Relatorios ─────────────────────────────────────────── */
+        .relatorios-container {
+            background: var(--surface);
+            padding: 28px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+        }
+        .topo-relatorio {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap; gap: 12px;
+        }
+        .topo-relatorio h3 { font-size: 18px; font-weight: 700; }
+        .filtros-calendario {
+            display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+        }
+        .filtros-calendario label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+        .cards-relatorio {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-top: 20px;
+        }
+        .card-info {
+            padding: 20px;
+            border-radius: 10px;
+            background: var(--surface2);
+            border-left: 5px solid var(--primary);
+        }
+        .card-info.dinheiro { border-left-color: var(--success); }
+        .card-info.digital  { border-left-color: var(--purple); }
+        .card-info.destaque { background: var(--success-light); border-left-color: #22c55e; }
+        .card-info.perda    { background: var(--danger-light); border-left-color: var(--danger); }
+        .card-info h4 { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .5px; }
+        .card-info p  { font-size: 28px; font-weight: 800; margin-top: 6px; }
+        .desc-relatorio {
+            font-size: 13px; color: var(--text-muted);
+            background: var(--surface2);
+            padding: 10px 14px; border-radius: 8px;
+            border-left: 3px solid var(--border);
+        }
+        /* ─── Historico de vendas ────────────────────────────────── */
+        .historico-section { margin-top: 24px; }
+        .historico-section h4 { font-size: 15px; font-weight: 700; margin-bottom: 12px; }
+        .historico-table-wrapper { overflow-x: auto; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        th {
+            background: var(--surface2);
+            padding: 10px 12px;
+            text-align: left;
+            font-size: 11px; font-weight: 700;
+            text-transform: uppercase; letter-spacing: .5px;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border);
+        }
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border);
+        }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: var(--surface2); }
+        .badge {
+            display: inline-flex; align-items: center;
+            padding: 3px 8px; border-radius: 20px;
+            font-size: 11px; font-weight: 700;
+        }
+        .badge-dinheiro { background: var(--success-light); color: var(--success); }
+        .badge-pix      { background: var(--purple-light);  color: var(--purple);  }
+        .badge-cartao   { background: var(--primary-light); color: var(--primary); }
+        /* ─── Painel ADM ─────────────────────────────────────────── */
+        .adm-panel {
+            background: var(--surface);
+            padding: 28px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+        }
+        .adm-section { margin-bottom: 32px; }
+        .adm-section h3 { font-size: 16px; font-weight: 700; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+        .produtos-adm-grid {
+            display: flex; flex-direction: column; gap: 8px;
+        }
+        .produto-adm-row {
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px 14px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+        .produto-adm-row .cat-badge {
+            font-size: 10px; font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 20px;
+            background: var(--primary-light);
+            color: var(--primary);
+            white-space: nowrap;
+        }
+        .produto-adm-row .nome { flex: 1; font-weight: 600; font-size: 14px; }
+        .produto-adm-row .preco { font-weight: 700; color: var(--success); min-width: 80px; text-align: right; }
+        .form-add-produto {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr auto;
+            gap: 10px;
+            align-items: end;
+            background: var(--surface2);
+            padding: 16px;
+            border-radius: 10px;
+            border: 1px dashed var(--border);
+            margin-top: 16px;
+        }
+        .form-add-produto label { font-size: 12px; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 4px; }
+        .form-add-produto input, .form-add-produto select { width: 100%; }
+        @media (max-width: 600px) {
+            .form-add-produto { grid-template-columns: 1fr; }
+        }
+        .senha-form {
+            display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap;
+        }
+        .senha-form .field { flex: 1; min-width: 160px; }
+        .senha-form label { font-size: 12px; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 4px; }
+        .senha-form input { width: 100%; }
+        /* ─── Toast ──────────────────────────────────────────────── */
+        #toastContainer {
+            position: fixed; bottom: 24px; right: 24px;
+            display: flex; flex-direction: column-reverse; gap: 8px;
+            z-index: 9999; pointer-events: none;
+        }
+        .toast {
+            background: var(--text);
+            color: #fff;
+            padding: 12px 18px;
+            border-radius: 10px;
+            font-size: 14px; font-weight: 600;
+            box-shadow: var(--shadow);
+            animation: toastIn .3s ease;
+            pointer-events: auto;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .toast.success { background: var(--success); }
+        .toast.danger  { background: var(--danger);  }
+        .toast.warning { background: var(--warning); }
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to   { opacity: 1; transform: translateX(0); }
+        }
+        /* ─── Modal ──────────────────────────────────────────────── */
+        .modal-overlay {
+            display: none; position: fixed; inset: 0;
+            background: rgba(0,0,0,.5); z-index: 500;
+            align-items: center; justify-content: center;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal {
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 28px;
+            max-width: 440px; width: 90%;
+            box-shadow: var(--shadow-lg);
+            animation: slideUp .25s ease;
+        }
+        .modal h3 { font-size: 18px; font-weight: 700; margin-bottom: 16px; }
+        .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+        .modal .field { margin-bottom: 14px; }
+        .modal .field label { font-size: 13px; font-weight: 600; display: block; margin-bottom: 6px; color: var(--text-muted); }
+        .modal .field input, .modal .field select { width: 100%; }
+        /* ─── Utils ──────────────────────────────────────────────── */
+        .empty-state { text-align: center; padding: 40px; color: var(--text-muted); }
+        .empty-state .icon { font-size: 48px; display: block; margin-bottom: 8px; }
+        .divider { height: 1px; background: var(--border); margin: 8px 0; }
+        .text-muted { color: var(--text-muted); font-size: 13px; }
+        .font-bold  { font-weight: 700; }
+    </style>
+</head>
+<body>
+<!-- ══════════════════════════════════════════════════════════ -->
+<!--  LOGIN SCREEN                                              -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div id="loginScreen">
+    <div class="login-card">
+        <div class="login-logo">
+            <span class="emoji">🏪</span>
+            <h1>Banca de Revistas</h1>
+            <p>Sistema de Ponto de Venda</p>
+        </div>
+        <div id="loginError">❌ Usuário ou senha incorretos.</div>
+        <div class="login-field">
+            <label for="loginUser">Usuário</label>
+            <input type="text" id="loginUser" placeholder="Digite seu usuário" autocomplete="username">
+        </div>
+        <div class="login-field">
+            <label for="loginPass">Senha</label>
+            <input type="password" id="loginPass" placeholder="••••••••" autocomplete="current-password">
+        </div>
+        <button class="btn-login" id="btnLoginSubmit" onclick="tentarLogin()">Entrar no Sistema</button>
+        <p class="login-footer">© 2025 — Banca de Revistas PDV</p>
+    </div>
+</div>
+<!-- ══════════════════════════════════════════════════════════ -->
+<!--  APP                                                       -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div id="app">
+    <div class="container full-width" id="containerPrincipal">
+        <!-- Header -->
+        <header>
+            <div class="header-brand">
+                <span class="logo">🏪</span>
+                <div>
+                    <h2>Banca de Revistas</h2>
+                    <small id="dataAtualHeader"></small>
+                </div>
+            </div>
+            <div class="header-controls">
+                <div class="caixa-inicial-wrapper" id="wrapperValorInicial">
+                    <label for="valorInicial">Caixa inicial:</label>
+                    <input type="number" id="valorInicial" value="0" step="0.01" style="width:110px" onchange="atualizarRelatorios()">
+                </div>
+                <button class="btn btn-ghost btn-sm" onclick="zerarCaixaParaNovoDia()">🔄 Novo Dia</button>
+                <button class="btn btn-ghost btn-sm" onclick="exportarCSV()">📥 Exportar CSV</button>
+                <button class="btn btn-danger btn-sm" onclick="fazerLogout()">🔒 Sair</button>
+            </div>
+        </header>
+        <!-- Nav Tabs -->
+        <div class="nav-tabs" id="navTabs">
+            <button id="btn-vendas"      class="tab-btn active" onclick="mudarAba('vendas')">🛒 Frente de Venda</button>
+            <button id="btn-rel-dinheiro" class="tab-btn" onclick="mudarAba('rel-dinheiro')">💵 Fechamento de Caixa</button>
+            <button id="btn-rel-digital"  class="tab-btn" onclick="mudarAba('rel-digital')">💳 PIX e Cartão</button>
+            <button id="btn-adm"          class="tab-btn" onclick="mudarAba('adm')">⚙️ Painel ADM</button>
+        </div>
+        <!-- ── ABA VENDAS ────────────────────────────────────────── -->
+        <div id="aba-vendas" class="tab-content active">
+            <div class="vendas-panel">
+                <div class="vendas-toolbar">
+                    <div class="search-input-wrapper">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" id="searchInput" placeholder="Buscar produto..." oninput="filtrarProdutos()">
+                    </div>
+                    <div class="category-pills" id="categoryPills"></div>
+                </div>
+                <div class="produtos-grid" id="produtosGrid"></div>
+            </div>
+        </div>
+        <!-- Carrinho (sidebar) -->
+        <div id="sidebar-carrinho" class="carrinho-sidebar tab-content active">
+            <div class="carrinho-header">
+                <h3>🛒 Carrinho</h3>
+                <button class="btn btn-ghost btn-sm" onclick="limparCarrinho()">Limpar</button>
+            </div>
+            <ul class="lista-carrinho" id="listaCarrinho">
+                <li class="carrinho-vazio"><span class="icon">🛍️</span>Carrinho vazio</li>
+            </ul>
+            <div class="carrinho-body">
+                <div class="total-container">
+                    <span>Total</span>
+                    <span id="valorTotalGeral">R$ 0,00</span>
+                </div>
+                <div class="metodo-pagamento">
+                    <label>Forma de Pagamento</label>
+                    <select id="formaPagamento">
+                        <option value="dinheiro">💵 Dinheiro</option>
+                        <option value="pix">⚡ PIX</option>
+                        <option value="cartao">💳 Cartão de Crédito/Débito</option>
+                    </select>
+                </div>
+                <button class="btn-finalizar" onclick="finalizarVenda()">✅ Finalizar Venda</button>
+            </div>
+        </div>
+        <!-- ── ABA REL DINHEIRO ──────────────────────────────────── -->
+        <div id="aba-rel-dinheiro" class="tab-content" style="grid-column:1/-1">
+            <div class="relatorios-container">
+                <div class="topo-relatorio">
+                    <h3>💵 Fechamento de Caixa — Espécie</h3>
+                    <div class="filtros-calendario">
+                        <label>De:</label>
+                        <input type="date" id="dataInicioDinheiro" onchange="atualizarRelatorios()">
+                        <label>Até:</label>
+                        <input type="date" id="dataFimDinheiro" onchange="atualizarRelatorios()">
+                    </div>
+                </div>
+                <p class="desc-relatorio" id="descricaoRelatorioDinheiro"></p>
+                <div class="cards-relatorio">
+                    <div class="card-info" id="cardGaveta">
+                        <h4 id="tituloCard1">Total Físico na Gaveta</h4>
+                        <p id="repDinheiro">R$ 0,00</p>
+                    </div>
+                    <div class="card-info dinheiro" id="cardTrocoInicial">
+                        <h4>(−) Fundo / Troco Inicial</h4>
+                        <p id="repInicialCaixa">R$ 0,00</p>
+                    </div>
+                    <div class="card-info destaque" id="cardLucroLiquido">
+                        <h4 id="tituloCardLucro">(=) Lucro Líquido</h4>
+                        <p id="repLucroDinheiro">R$ 0,00</p>
+                    </div>
+                </div>
+                <div class="historico-section">
+                    <h4>Histórico de Vendas em Dinheiro</h4>
+                    <div class="historico-table-wrapper">
+                        <table id="tabelaDinheiro">
+                            <thead>
+                                <tr>
+                                    <th>Data/Hora</th>
+                                    <th>Itens</th>
+                                    <th>Pagamento</th>
+                                    <th style="text-align:right">Valor</th>
+                                </tr>
+                            </thead>
+                            <tbody id="corpoTabelaDinheiro"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- ── ABA REL DIGITAL ───────────────────────────────────── -->
+        <div id="aba-rel-digital" class="tab-content" style="grid-column:1/-1">
+            <div class="relatorios-container">
+                <div class="topo-relatorio">
+                    <h3>💳 Faturamento — PIX e Cartão</h3>
+                    <div class="filtros-calendario">
+                        <label>De:</label>
+                        <input type="date" id="dataInicioDigital" onchange="atualizarRelatorios()">
+                        <label>Até:</label>
+                        <input type="date" id="dataFimDigital" onchange="atualizarRelatorios()">
+                    </div>
+                </div>
+                <p class="desc-relatorio">Valores brutos recebidos via transações digitais para conferência de extrato bancário.</p>
+                <div class="cards-relatorio">
+                    <div class="card-info digital">
+                        <h4>Vendas via PIX</h4>
+                        <p id="repPix">R$ 0,00</p>
+                    </div>
+                    <div class="card-info digital">
+                        <h4>Vendas via Cartão</h4>
+                        <p id="repCartao">R$ 0,00</p>
+                    </div>
+                    <div class="card-info destaque" style="border-left-color:var(--purple)">
+                        <h4>Total Digital (PIX + Cartão)</h4>
+                        <p id="repTotalDigital">R$ 0,00</p>
+                    </div>
+                </div>
+                <div class="historico-section">
+                    <h4>Histórico de Vendas Digitais</h4>
+                    <div class="historico-table-wrapper">
+                        <table id="tabelaDigital">
+                            <thead>
+                                <tr>
+                                    <th>Data/Hora</th>
+                                    <th>Itens</th>
+                                    <th>Pagamento</th>
+                                    <th style="text-align:right">Valor</th>
+                                </tr>
+                            </thead>
+                            <tbody id="corpoTabelaDigital"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- ── ABA ADM ───────────────────────────────────────────── -->
+        <div id="aba-adm" class="tab-content" style="grid-column:1/-1">
+            <div class="adm-panel">
+                <div class="adm-section">
+                    <h3>🛍️ Gerenciar Produtos</h3>
+                    <div class="produtos-adm-grid" id="produtosAdmGrid"></div>
+                    <div class="form-add-produto" id="formAddProduto">
+                        <div>
+                            <label>Nome do Produto</label>
+                            <input type="text" id="newProdutoNome" placeholder="Ex: Revista Veja">
+                        </div>
+                        <div>
+                            <label>Categoria</label>
+                            <select id="newProdutoCategoria">
+                                <option value="Cigarros">Cigarros</option>
+                                <option value="Bebidas">Bebidas</option>
+                                <option value="Cervejas">Cervejas</option>
+                                <option value="Doces">Doces</option>
+                                <option value="Figurinhas">Figurinhas</option>
+                                <option value="Outros">Outros</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Preço (R$)</label>
+                            <input type="number" id="newProdutoPreco" placeholder="0,00" step="0.01" min="0">
+                        </div>
+                        <div>
+                            <label>&nbsp;</label>
+                            <button class="btn btn-primary" onclick="adicionarProduto()">➕ Adicionar</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="adm-section">
+                    <h3>🔑 Alterar Senha do Administrador</h3>
+                    <div class="senha-form">
+                        <div class="field">
+                            <label>Senha Atual</label>
+                            <input type="password" id="senhaAtual" placeholder="••••••">
+                        </div>
+                        <div class="field">
+                            <label>Nova Senha</label>
+                            <input type="password" id="novaSenha" placeholder="••••••">
+                        </div>
+                        <div class="field">
+                            <label>Confirmar Nova Senha</label>
+                            <input type="password" id="confirmarSenha" placeholder="••••••">
+                        </div>
+                        <button class="btn btn-primary" onclick="alterarSenha()">Salvar Senha</button>
+                    </div>
+                </div>
+                <div class="adm-section">
+                    <h3>📊 Estatísticas Gerais</h3>
+                    <div class="cards-relatorio">
+                        <div class="card-info">
+                            <h4>Total de Vendas (Histórico)</h4>
+                            <p id="statTotalVendas">0</p>
+                        </div>
+                        <div class="card-info destaque">
+                            <h4>Faturamento Total Histórico</h4>
+                            <p id="statFaturamento">R$ 0,00</p>
+                        </div>
+                        <div class="card-info digital">
+                            <h4>Produto Mais Vendido</h4>
+                            <p id="statMaisVendido" style="font-size:16px; margin-top:10px">—</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- ── MODAL EDITAR PRODUTO ──────────────────────────────────── -->
+<div class="modal-overlay" id="modalEditarProduto">
+    <div class="modal">
+        <h3>✏️ Editar Produto</h3>
+        <input type="hidden" id="editProdutoId">
+        <div class="field">
+            <label>Nome</label>
+            <input type="text" id="editProdutoNome">
+        </div>
+        <div class="field">
+            <label>Categoria</label>
+            <select id="editProdutoCategoria">
+                <option value="Cigarros">Cigarros</option>
+                <option value="Bebidas">Bebidas</option>
+                <option value="Cervejas">Cervejas</option>
+                <option value="Doces">Doces</option>
+                <option value="Figurinhas">Figurinhas</option>
+                <option value="Outros">Outros</option>
+            </select>
+        </div>
+        <div class="field">
+            <label>Preço (R$)</label>
+            <input type="number" id="editProdutoPreco" step="0.01" min="0">
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-ghost" onclick="fecharModal()">Cancelar</button>
+            <button class="btn btn-primary" onclick="salvarEdicaoProduto()">Salvar</button>
+        </div>
+    </div>
+</div>
+<!-- Toast container -->
+<div id="toastContainer"></div>
+<!-- ══════════════════════════════════════════════════════════ -->
+<!--  JAVASCRIPT                                                -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<script>
+/* ─── Versão dos dados (mude para forçar reset do localStorage) ── */
+const DATA_VERSION = '2.1';
+function resetarDadosSeNecessario() {
+    const versaoSalva = localStorage.getItem('banca_data_version');
+    if (versaoSalva !== DATA_VERSION) {
+        // Limpa todos os dados do app para entregar zerado ao cliente
+        localStorage.removeItem('vendas_banca');
+        localStorage.removeItem('banca_produtos');
+        localStorage.removeItem('banca_cred');
+        localStorage.setItem('banca_data_version', DATA_VERSION);
+    }
+}
+/* ─── Credenciais ─────────────────────────────────────────── */
+const CRED_DEFAULT = { user: 'admin', pass: '123' };
+function getCredenciais() {
+    return JSON.parse(localStorage.getItem('banca_cred')) || CRED_DEFAULT;
+}
+/* ─── Produtos Padrão ─────────────────────────────────────── */
+const PRODUTOS_DEFAULT = [
+    // ── Cigarros ──
+    { id: 1,  nome: "GUDAN (Unid.)",          categoria: "Cigarros",    preco: 2.00  },
+    { id: 2,  nome: "GUDAN (Maço)",            categoria: "Cigarros",    preco: 35.00 },
+    { id: 3,  nome: "Cigarro Solto",           categoria: "Cigarros",    preco: 1.00  },
+    { id: 4,  nome: "Cigarro Solto (R$0,50)",  categoria: "Cigarros",    preco: 0.50  },
+    // ── Bebidas ──
+    { id: 5,  nome: "ÁGUA",                    categoria: "Bebidas",     preco: 3.00  },
+    { id: 6,  nome: "ÁGUA COM GÁS",            categoria: "Bebidas",     preco: 4.00  },
+    { id: 7,  nome: "ENERGÉTICO",              categoria: "Bebidas",     preco: 12.00 },
+    { id: 8,  nome: "REFRI",                   categoria: "Bebidas",     preco: 6.00  },
+    { id: 9,  nome: "SUCO",                    categoria: "Bebidas",     preco: 6.00  },
+    { id: 10, nome: "CHÁ",                     categoria: "Bebidas",     preco: 6.00  },
+    { id: 11, nome: "GUARAVITON",              categoria: "Bebidas",     preco: 4.00  },
+    { id: 12, nome: "GATORADE",                categoria: "Bebidas",     preco: 9.00  },
+    // ── Cervejas ──
+    { id: 13, nome: "ITAIPAVA",                categoria: "Cervejas",    preco: 4.00  },
+    { id: 14, nome: "ORIGINAL",                categoria: "Cervejas",    preco: 5.00  },
+    { id: 15, nome: "AMSTEL",                  categoria: "Cervejas",    preco: 5.00  },
+    { id: 16, nome: "SKOL",                    categoria: "Cervejas",    preco: 5.00  },
+    { id: 17, nome: "SKOL LATÃO",              categoria: "Cervejas",    preco: 7.00  },
+    { id: 18, nome: "HEINEKEN",                categoria: "Cervejas",    preco: 8.00  },
+    { id: 19, nome: "HEINEKEN ZERO",           categoria: "Cervejas",    preco: 9.00  },
+    { id: 20, nome: "SKOL BEATS / TNT",        categoria: "Cervejas",    preco: 10.00 },
+    { id: 21, nome: "SMIRNOFF ICE",            categoria: "Cervejas",    preco: 12.00 },
+    // ── Doces ──
+    { id: 22, nome: "BALA FINI",               categoria: "Doces",       preco: 2.00  },
+    // ── Figurinhas ──
+    { id: 23, nome: "FIGURINHA",               categoria: "Figurinhas",  preco: 7.00  },
+    { id: 24, nome: "ÁLBUM COPA CAPA MOLE",    categoria: "Figurinhas",  preco: 24.90 },
+    { id: 25, nome: "ÁLBUM COPA CAPA DURA",    categoria: "Figurinhas",  preco: 74.90 },
+];
+/* ─── Estado ──────────────────────────────────────────────── */
+// Executa reset de versão ANTES de carregar qualquer dado
+resetarDadosSeNecessario();
+let produtos = JSON.parse(localStorage.getItem('banca_produtos')) || PRODUTOS_DEFAULT;
+let historicoVendas = JSON.parse(localStorage.getItem('vendas_banca')) || [];
+let carrinho = {};
+let categoriaAtiva = 'Todos';
+/* ─── Persistência ────────────────────────────────────────── */
+function salvarProdutos() {
+    localStorage.setItem('banca_produtos', JSON.stringify(produtos));
+}
+function salvarVendas() {
+    localStorage.setItem('vendas_banca', JSON.stringify(historicoVendas));
+}
+/* ─── Login ───────────────────────────────────────────────── */
+function verificarSessao() {
+    if (sessionStorage.getItem('banca_logado') === 'true') {
+        mostrarApp();
+    }
+}
+function tentarLogin() {
+    const user = document.getElementById('loginUser').value.trim();
+    const pass = document.getElementById('loginPass').value;
+    const cred = getCredenciais();
+    if (user === cred.user && pass === cred.pass) {
+        sessionStorage.setItem('banca_logado', 'true');
+        document.getElementById('loginError').style.display = 'none';
+        mostrarApp();
+    } else {
+        document.getElementById('loginError').style.display = 'block';
+        document.getElementById('loginPass').value = '';
+        document.getElementById('loginPass').focus();
+    }
+}
+function mostrarApp() {
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    inicializar();
+}
+function fazerLogout() {
+    sessionStorage.removeItem('banca_logado');
+    document.getElementById('loginScreen').style.display = 'flex';
+    document.getElementById('app').style.display = 'none';
+    document.getElementById('loginUser').value = '';
+    document.getElementById('loginPass').value = '';
+}
+// Enter no login
+document.addEventListener('keydown', (e) => {
+    if (document.getElementById('loginScreen').style.display !== 'none' && e.key === 'Enter') {
+        tentarLogin();
+    }
+    if (document.getElementById('app').style.display !== 'none' && e.key === 'Enter' && e.ctrlKey) {
+        finalizarVenda();
+    }
+});
+/* ─── Data/Hora ───────────────────────────────────────────── */
+// Usa sempre o relógio local — sem dependência de internet
+function obterDataHora() {
+    return new Date();
+}
+/* ─── Inicialização ───────────────────────────────────────── */
+function inicializar() {
+    inicializarCalendarios();
+    renderizarCategoryPills();
+    carregarProdutos();
+    atualizarInterfaceCarrinho();
+    atualizarRelatorios();
+    atualizarDataHeader();
+    renderizarProdutosAdm();
+    atualizarEstatisticasAdm();
+}
+function atualizarDataHeader() {
+    const agora = new Date();
+    document.getElementById('dataAtualHeader').textContent =
+        agora.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+}
+function inicializarCalendarios() {
+    const hoje = new Date();
+    const y = hoje.getFullYear();
+    const m = String(hoje.getMonth() + 1).padStart(2, '0');
+    const d = String(hoje.getDate()).padStart(2, '0');
+    const str = `${y}-${m}-${d}`;
+    ['dataInicioDinheiro','dataFimDinheiro','dataInicioDigital','dataFimDigital'].forEach(id => {
+        document.getElementById(id).value = str;
+    });
+}
+/* ─── Produtos – Render ───────────────────────────────────── */
+function getCategorias() {
+    const cats = [...new Set(produtos.map(p => p.categoria))];
+    return cats;
+}
+function renderizarCategoryPills() {
+    const cats = getCategorias();
+    const container = document.getElementById('categoryPills');
+    container.innerHTML = '';
+    ['Todos', ...cats].forEach(cat => {
+        const pill = document.createElement('div');
+        pill.className = 'pill' + (cat === categoriaAtiva ? ' active' : '');
+        pill.textContent = cat;
+        pill.onclick = () => {
+            categoriaAtiva = cat;
+            document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+            pill.classList.add('active');
+            carregarProdutos();
+        };
+        container.appendChild(pill);
+    });
+}
+function carregarProdutos() {
+    const query = document.getElementById('searchInput')?.value.toLowerCase() || '';
+    const grid = document.getElementById('produtosGrid');
+    grid.innerHTML = '';
+    const filtrados = produtos.filter(p => {
+        const matchCat = categoriaAtiva === 'Todos' || p.categoria === categoriaAtiva;
+        const matchSearch = p.nome.toLowerCase().includes(query);
+        return matchCat && matchSearch;
+    });
+    if (filtrados.length === 0) {
+        grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><span class="icon">🔍</span>Nenhum produto encontrado</div>';
+        return;
+    }
+    filtrados.forEach(p => {
+        const card = document.createElement('div');
+        card.className = 'produto-card';
+        card.id = `card-prod-${p.id}`;
+        card.innerHTML = `
+            <div class="produto-categoria-tag">${p.categoria}</div>
+            <div class="produto-nome">${p.nome}</div>
+            <div class="produto-preco">R$ ${p.preco.toFixed(2).replace('.', ',')}</div>
+            <button class="add-btn" onclick="adicionarAoCarrinho(${p.id})">+</button>
+        `;
+        grid.appendChild(card);
+    });
+}
+function filtrarProdutos() {
+    carregarProdutos();
+}
+/* ─── Carrinho ────────────────────────────────────────────── */
+function adicionarAoCarrinho(id) {
+    if (carrinho[id]) {
+        carrinho[id].quantidade += 1;
+    } else {
+        const produto = produtos.find(p => p.id === id);
+        carrinho[id] = { ...produto, quantidade: 1 };
+    }
+    // Animação no card
+    const card = document.getElementById(`card-prod-${id}`);
+    if (card) {
+        card.classList.remove('added-anim');
+        void card.offsetWidth;
+        card.classList.add('added-anim');
+    }
+    atualizarInterfaceCarrinho();
+}
+function removerDoCarrinho(id) {
+    if (carrinho[id]) {
+        carrinho[id].quantidade -= 1;
+        if (carrinho[id].quantidade <= 0) delete carrinho[id];
+    }
+    atualizarInterfaceCarrinho();
+}
+function limparCarrinho() {
+    carrinho = {};
+    atualizarInterfaceCarrinho();
+}
+function atualizarInterfaceCarrinho() {
+    const lista = document.getElementById('listaCarrinho');
+    const totalTxt = document.getElementById('valorTotalGeral');
+    let total = 0;
+    const itens = Object.values(carrinho);
+    // Badge na tab
+    const badge = document.getElementById('badge-carrinho');
+    if (itens.length === 0) {
+        lista.innerHTML = '<li class="carrinho-vazio"><span class="icon">🛍️</span>Carrinho vazio</li>';
+        totalTxt.textContent = 'R$ 0,00';
+        if (badge) badge.style.display = 'none';
+        return;
+    }
+    lista.innerHTML = '';
+    itens.forEach(item => {
+        const sub = item.quantidade * item.preco;
+        total += sub;
+        const li = document.createElement('li');
+        li.className = 'item-carrinho';
+        li.innerHTML = `
+            <span class="item-nome">${item.nome}</span>
+            <div class="item-controles">
+                <button class="qty-btn" onclick="removerDoCarrinho(${item.id})">−</button>
+                <span class="qty-label">${item.quantidade}</span>
+                <button class="qty-btn" onclick="adicionarAoCarrinho(${item.id})">+</button>
+            </div>
+            <span class="item-preco">R$ ${sub.toFixed(2).replace('.', ',')}</span>
+        `;
+        lista.appendChild(li);
+    });
+    totalTxt.textContent = `R$ ${total.toFixed(2).replace('.', ',')}`;
+    if (badge) {
+        badge.style.display = 'inline-flex';
+        badge.textContent = itens.reduce((a, i) => a + i.quantidade, 0);
+    }
+}
+/* ─── Finalizar Venda ─────────────────────────────────────── */
+function finalizarVenda() {
+    const itens = Object.values(carrinho);
+    if (itens.length === 0) { showToast('O carrinho está vazio!', 'warning'); return; }
+    const total = itens.reduce((s, i) => s + i.quantidade * i.preco, 0);
+    const forma = document.getElementById('formaPagamento').value;
+    const agora = obterDataHora(); // síncrono — sem espera de internet
+    const novaVenda = {
+        id: Date.now(),
+        data: agora.toISOString(),
+        total,
+        formaPagamento: forma,
+        itens: itens.map(i => ({ nome: i.nome, quantidade: i.quantidade, preco: i.preco })),
+        turnoAtual: true
+    };
+    historicoVendas.push(novaVenda);
+    salvarVendas();
+    carrinho = {};
+    atualizarInterfaceCarrinho();
+    atualizarRelatorios();
+    atualizarEstatisticasAdm();
+    const formaLabel = { dinheiro: '💵 Dinheiro', pix: '⚡ PIX', cartao: '💳 Cartão' }[forma];
+    showToast(`✅ Venda de R$ ${total.toFixed(2).replace('.', ',')} registrada! (${formaLabel})`, 'success');
+}
+/* ─── Relatórios ──────────────────────────────────────────── */
+function atualizarRelatorios() {
+    const valorInicial = parseFloat(document.getElementById('valorInicial').value) || 0;
+    const dIniDinStr = document.getElementById('dataInicioDinheiro').value;
+    const dFimDinStr = document.getElementById('dataFimDinheiro').value;
+    const dIniDigStr = document.getElementById('dataInicioDigital').value;
+    const dFimDigStr = document.getElementById('dataFimDigital').value;
+    const agora = obterDataHora(); // síncrono
+    const hojeStr = agora.toDateString();
+    const parse = (str, end) => str ? new Date(str + (end ? 'T23:59:59' : 'T00:00:00')) : null;
+    const dIniDin = parse(dIniDinStr, false);
+    const dFimDin = parse(dFimDinStr, true);
+    const dIniDig = parse(dIniDigStr, false);
+    const dFimDig = parse(dFimDigStr, true);
+    const apenasHojeDin = dIniDinStr === dFimDinStr && dIniDin && dIniDin.toDateString() === hojeStr;
+    const apenasHojeDig = dIniDigStr === dFimDigStr && dIniDig && dIniDig.toDateString() === hojeStr;
+    let totalDin = 0, totalPix = 0, totalCartao = 0;
+    const vendasDin = [], vendasDig = [];
+    historicoVendas.forEach(v => {
+        const dv = new Date(v.data);
+        // Dinheiro
+        let incDin = false;
+        if (apenasHojeDin)          incDin = dv.toDateString() === hojeStr && v.turnoAtual;
+        else if (dIniDin && dFimDin) incDin = dv >= dIniDin && dv <= dFimDin;
+        if (incDin && v.formaPagamento === 'dinheiro') { totalDin += v.total; vendasDin.push(v); }
+        // Digital
+        let incDig = false;
+        if (apenasHojeDig)          incDig = dv.toDateString() === hojeStr && v.turnoAtual;
+        else if (dIniDig && dFimDig) incDig = dv >= dIniDig && dv <= dFimDig;
+        if (incDig && (v.formaPagamento === 'pix' || v.formaPagamento === 'cartao')) {
+            if (v.formaPagamento === 'pix')    { totalPix += v.total;    vendasDig.push(v); }
+            if (v.formaPagamento === 'cartao') { totalCartao += v.total; vendasDig.push(v); }
+        }
+    });
+    // Cards Dinheiro
+    const cardTroco = document.getElementById('cardTrocoInicial');
+    const descDin   = document.getElementById('descricaoRelatorioDinheiro');
+    const t1        = document.getElementById('tituloCard1');
+    const tLucro    = document.getElementById('tituloCardLucro');
+    let displayGaveta, lucro;
+    if (apenasHojeDin) {
+        cardTroco.style.display = 'block';
+        t1.textContent     = 'Total Físico na Gaveta (Vendas + Inicial)';
+        tLucro.textContent = '(=) Lucro Líquido do Período';
+        descDin.textContent = 'Soma todo o dinheiro físico no caixa e subtrai o fundo de troco inicial do dia.';
+        displayGaveta = totalDin + valorInicial;
+        lucro = totalDin;
+    } else {
+        cardTroco.style.display = 'none';
+        t1.textContent     = 'Faturamento Bruto em Dinheiro';
+        tLucro.textContent = '(=) Lucro em Dinheiro';
+        descDin.textContent = 'Rendimentos líquidos em espécie no período selecionado (troco inicial desconsiderado).';
+        displayGaveta = totalDin;
+        lucro = totalDin;
+    }
+    document.getElementById('repDinheiro').textContent   = `R$ ${displayGaveta.toFixed(2).replace('.', ',')}`;
+    document.getElementById('repInicialCaixa').textContent = `R$ ${valorInicial.toFixed(2).replace('.', ',')}`;
+    document.getElementById('repLucroDinheiro').textContent = `R$ ${lucro.toFixed(2).replace('.', ',')}`;
+    document.getElementById('cardLucroLiquido').className = lucro < 0 ? 'card-info perda' : 'card-info destaque';
+    document.getElementById('repPix').textContent = `R$ ${totalPix.toFixed(2).replace('.', ',')}`;
+    document.getElementById('repCartao').textContent = `R$ ${totalCartao.toFixed(2).replace('.', ',')}`;
+    document.getElementById('repTotalDigital').textContent = `R$ ${(totalPix + totalCartao).toFixed(2).replace('.', ',')}`;
+    // Tabelas
+    renderizarTabela('corpoTabelaDinheiro', vendasDin, 'dinheiro');
+    renderizarTabela('corpoTabelaDigital', vendasDig, 'digital');
+}
+function renderizarTabela(tbodyId, vendas, tipo) {
+    const tbody = document.getElementById(tbodyId);
+    if (vendas.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:20px">Nenhuma venda encontrada</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = vendas.slice().reverse().map(v => {
+        const dt = new Date(v.data);
+        const dtStr = dt.toLocaleString('pt-BR');
+        const itensStr = v.itens.map(i => `${i.nome} (${i.quantidade}x)`).join(', ');
+        const badgeClass = { dinheiro: 'badge-dinheiro', pix: 'badge-pix', cartao: 'badge-cartao' }[v.formaPagamento];
+        const badgeLabel = { dinheiro: '💵 Dinheiro', pix: '⚡ PIX', cartao: '💳 Cartão' }[v.formaPagamento];
+        return `
+            <tr>
+                <td>${dtStr}</td>
+                <td class="text-muted" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${itensStr}">${itensStr}</td>
+                <td><span class="badge ${badgeClass}">${badgeLabel}</span></td>
+                <td style="text-align:right;font-weight:700">R$ ${v.total.toFixed(2).replace('.', ',')}</td>
+            </tr>
+        `;
+    }).join('');
+}
+/* ─── Zerar Caixa ─────────────────────────────────────────── */
+function zerarCaixaParaNovoDia() {
+    if (!confirm('Deseja iniciar um novo dia? O relatório de "hoje" será zerado, mas o histórico é preservado.')) return;
+    historicoVendas.forEach(v => { if (v.turnoAtual) v.turnoAtual = false; });
+    salvarVendas();
+    document.getElementById('valorInicial').value = 0;
+    carrinho = {};
+    inicializarCalendarios();
+    atualizarInterfaceCarrinho();
+    atualizarRelatorios();
+    showToast('Caixa zerado! Novo dia iniciado.', 'success');
+}
+/* ─── Exportar CSV ────────────────────────────────────────── */
+function exportarCSV() {
+    if (historicoVendas.length === 0) { showToast('Nenhuma venda para exportar.', 'warning'); return; }
+    const header = 'Data,Hora,Forma de Pagamento,Total,Itens';
+    const linhas = historicoVendas.map(v => {
+        const dt = new Date(v.data);
+        const data = dt.toLocaleDateString('pt-BR');
+        const hora = dt.toLocaleTimeString('pt-BR');
+        const itens = v.itens.map(i => `${i.nome}(${i.quantidade}x)`).join(' | ');
+        return `"${data}","${hora}","${v.formaPagamento}","${v.total.toFixed(2)}","${itens}"`;
+    });
+    const csv = [header, ...linhas].join('\n');
+    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `banca_vendas_${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('CSV exportado com sucesso!', 'success');
+}
+/* ─── Painel ADM — Produtos ───────────────────────────────── */
+function renderizarProdutosAdm() {
+    const grid = document.getElementById('produtosAdmGrid');
+    grid.innerHTML = '';
+    if (produtos.length === 0) {
+        grid.innerHTML = '<div class="empty-state"><span class="icon">📦</span>Nenhum produto cadastrado</div>';
+        return;
+    }
+    produtos.forEach(p => {
+        const row = document.createElement('div');
+        row.className = 'produto-adm-row';
+        row.innerHTML = `
+            <span class="cat-badge">${p.categoria}</span>
+            <span class="nome">${p.nome}</span>
+            <span class="preco">R$ ${p.preco.toFixed(2).replace('.', ',')}</span>
+            <button class="btn btn-ghost btn-sm" onclick="abrirEdicaoProduto(${p.id})">✏️ Editar</button>
+            <button class="btn btn-danger btn-sm" onclick="removerProduto(${p.id})">🗑️ Remover</button>
+        `;
+        grid.appendChild(row);
+    });
+}
+function adicionarProduto() {
+    const nome = document.getElementById('newProdutoNome').value.trim();
+    const cat  = document.getElementById('newProdutoCategoria').value;
+    const preco = parseFloat(document.getElementById('newProdutoPreco').value);
+    if (!nome) { showToast('Informe o nome do produto.', 'warning'); return; }
+    if (isNaN(preco) || preco <= 0) { showToast('Informe um preço válido.', 'warning'); return; }
+    const novoId = Date.now();
+    produtos.push({ id: novoId, nome, categoria: cat, preco });
+    salvarProdutos();
+    document.getElementById('newProdutoNome').value = '';
+    document.getElementById('newProdutoPreco').value = '';
+    renderizarCategoryPills();
+    carregarProdutos();
+    renderizarProdutosAdm();
+    showToast(`Produto "${nome}" adicionado!`, 'success');
+}
+function removerProduto(id) {
+    const p = produtos.find(x => x.id === id);
+    if (!confirm(`Remover "${p?.nome}"?`)) return;
+    produtos = produtos.filter(x => x.id !== id);
+    salvarProdutos();
+    renderizarCategoryPills();
+    carregarProdutos();
+    renderizarProdutosAdm();
+    showToast('Produto removido.', 'danger');
+}
+function abrirEdicaoProduto(id) {
+    // id vem como número do onclick; garante comparação correta
+    const idNum = Number(id);
+    const p = produtos.find(x => Number(x.id) === idNum);
+    if (!p) { showToast('Produto não encontrado.', 'warning'); return; }
+    document.getElementById('editProdutoId').value   = p.id;
+    document.getElementById('editProdutoNome').value  = p.nome;
+    document.getElementById('editProdutoCategoria').value = p.categoria;
+    document.getElementById('editProdutoPreco').value = p.preco;
+    // Usa style.display diretamente — mais confiável que classList com display:none herdado
+    document.getElementById('modalEditarProduto').style.display = 'flex';
+}
+function salvarEdicaoProduto() {
+    const id    = Number(document.getElementById('editProdutoId').value);
+    const nome  = document.getElementById('editProdutoNome').value.trim();
+    const cat   = document.getElementById('editProdutoCategoria').value;
+    const preco = parseFloat(document.getElementById('editProdutoPreco').value);
+    if (!nome) { showToast('Nome inválido.', 'warning'); return; }
+    if (isNaN(preco) || preco <= 0) { showToast('Preço inválido.', 'warning'); return; }
+    const idx = produtos.findIndex(x => Number(x.id) === id);
+    if (idx !== -1) {
+        produtos[idx] = { ...produtos[idx], nome, categoria: cat, preco };
+        salvarProdutos();
+    }
+    fecharModal();
+    renderizarCategoryPills();
+    carregarProdutos();
+    renderizarProdutosAdm();
+    showToast('Produto atualizado!', 'success');
+}
+function fecharModal() {
+    document.getElementById('modalEditarProduto').style.display = 'none';
+}
+// Fechar modal clicando fora
+document.getElementById('modalEditarProduto').addEventListener('click', function(e) {
+    if (e.target === this) fecharModal(); // fecha ao clicar fora do modal
+});
+/* ─── Painel ADM — Senha ──────────────────────────────────── */
+function alterarSenha() {
+    const atual    = document.getElementById('senhaAtual').value;
+    const nova     = document.getElementById('novaSenha').value;
+    const confirma = document.getElementById('confirmarSenha').value;
+    const cred     = getCredenciais();
+    if (atual !== cred.pass) { showToast('Senha atual incorreta.', 'danger'); return; }
+    if (!nova) { showToast('Nova senha não pode ser vazia.', 'warning'); return; }
+    if (nova !== confirma) { showToast('As senhas não coincidem.', 'warning'); return; }
+    localStorage.setItem('banca_cred', JSON.stringify({ user: cred.user, pass: nova }));
+    document.getElementById('senhaAtual').value = '';
+    document.getElementById('novaSenha').value = '';
+    document.getElementById('confirmarSenha').value = '';
+    showToast('Senha alterada com sucesso!', 'success');
+}
+/* ─── Painel ADM — Estatísticas ───────────────────────────── */
+function atualizarEstatisticasAdm() {
+    const total = historicoVendas.length;
+    const fat   = historicoVendas.reduce((s, v) => s + v.total, 0);
+    const contagem = {};
+    historicoVendas.forEach(v => {
+        v.itens.forEach(i => {
+            contagem[i.nome] = (contagem[i.nome] || 0) + i.quantidade;
+        });
+    });
+    const maisVendido = Object.entries(contagem).sort((a, b) => b[1] - a[1])[0];
+    document.getElementById('statTotalVendas').textContent = total;
+    document.getElementById('statFaturamento').textContent = `R$ ${fat.toFixed(2).replace('.', ',')}`;
+    document.getElementById('statMaisVendido').textContent = maisVendido ? `${maisVendido[0]} (${maisVendido[1]}x)` : '—';
+}
+/* ─── Abas ────────────────────────────────────────────────── */
+function mudarAba(aba) {
+    const container = document.getElementById('containerPrincipal');
+    const wrapperValorInicial = document.getElementById('wrapperValorInicial');
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    const isVendas = aba === 'vendas';
+    document.getElementById('sidebar-carrinho').classList.toggle('hidden', !isVendas);
+    container.className = isVendas ? 'container' : 'container full-width';
+    wrapperValorInicial.style.visibility = isVendas ? 'visible' : 'hidden';
+    if (isVendas) {
+        document.getElementById('aba-vendas').classList.add('active');
+        document.getElementById('sidebar-carrinho').classList.add('active');
+        document.getElementById('btn-vendas').classList.add('active');
+    } else if (aba === 'rel-dinheiro') {
+        document.getElementById('aba-rel-dinheiro').classList.add('active');
+        document.getElementById('btn-rel-dinheiro').classList.add('active');
+    } else if (aba === 'rel-digital') {
+        document.getElementById('aba-rel-digital').classList.add('active');
+        document.getElementById('btn-rel-digital').classList.add('active');
+    } else if (aba === 'adm') {
+        document.getElementById('aba-adm').classList.add('active');
+        document.getElementById('btn-adm').classList.add('active');
+        renderizarProdutosAdm();
+        atualizarEstatisticasAdm();
+    }
+    if (aba !== 'vendas') atualizarRelatorios();
+}
+/* ─── Toast ───────────────────────────────────────────────── */
+function showToast(msg, type = '') {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.textContent = msg;
+    container.appendChild(toast);
+    setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity .3s';
+        setTimeout(() => toast.remove(), 300);
+    }, 3000);
+}
+/* ─── Boot ────────────────────────────────────────────────── */
+verificarSessao();
+</script>
+</body>
+</html>
